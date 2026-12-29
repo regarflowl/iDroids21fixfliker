@@ -120,6 +120,7 @@ final class Gpu {
         SAFE(R.string.settings_turnip_safe, "TU_DEBUG=noubwc"),
         UBWC_HINT(R.string.settings_turnip_ubwc_hint, "TU_DEBUG=", "FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1"),
         UBWC(R.string.settings_turnip_ubwc, "TU_DEBUG="),
+        SYSMEM_UBWC(R.string.settings_turnip_sysmem_ubwc, "TU_DEBUG=sysmem"),
         SYSMEM(R.string.settings_turnip_sysmem, "TU_DEBUG=sysmem,noubwc");
 
         private static final String PREF = "turnip_mode";
@@ -131,10 +132,23 @@ final class Gpu {
             this.env = env;
         }
 
+        static TurnipMode defaultForSoc(String soc) {
+            // Snapdragon 888 (SM8350 / Adreno 660) flickers on the Home Screen under Turnip GMEM;
+            // TU_DEBUG=sysmem avoids GMEM binning while keeping UBWC compression active.
+            if ("SM8350".equalsIgnoreCase(soc)) return SYSMEM_UBWC;
+            return SAFE;
+        }
+
+        private static TurnipMode defaultMode() {
+            if (android.os.Build.VERSION.SDK_INT < 31) return SAFE;
+            return defaultForSoc(android.os.Build.SOC_MODEL);
+        }
+
         static TurnipMode current(Context c) {
-            String saved = WatchSettings.string(c, PREF, SAFE.name());
+            TurnipMode fallback = defaultMode();
+            String saved = WatchSettings.string(c, PREF, fallback.name());
             try { return valueOf(saved); }
-            catch (IllegalArgumentException e) { return SAFE; }
+            catch (IllegalArgumentException e) { return fallback; }
         }
 
         void save(Context c) {

@@ -128,12 +128,20 @@ public class GpuDriverTest {
             case UBWC_HINT: return Arrays.asList("--env", "TU_DEBUG=",
                     "--env", "FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1");
             case UBWC: return Arrays.asList("--env", "TU_DEBUG=");
+            case SYSMEM_UBWC: return Arrays.asList("--env", "TU_DEBUG=sysmem");
             case SYSMEM: return Arrays.asList("--env", "TU_DEBUG=sysmem,noubwc");
             default: throw new AssertionError("unrecognized Turnip policy: " + mode);
         }
     }
 
     private static void checkDriverPolicy() {
+        if (Gpu.TurnipMode.defaultForSoc("SM8350") != Gpu.TurnipMode.SYSMEM_UBWC
+                || Gpu.TurnipMode.defaultForSoc("sm8350") != Gpu.TurnipMode.SYSMEM_UBWC)
+            throw new AssertionError("SM8350 must default to TurnipMode.SYSMEM_UBWC");
+        if (Gpu.TurnipMode.defaultForSoc("SM8550") != Gpu.TurnipMode.SAFE
+                || Gpu.TurnipMode.defaultForSoc(null) != Gpu.TurnipMode.SAFE
+                || Gpu.TurnipMode.defaultForSoc("") != Gpu.TurnipMode.SAFE)
+            throw new AssertionError("other SoCs must keep TurnipMode.SAFE default");
         File host = new File("libs", Gpu.HOST);
         for (Gpu.TurnipMode mode : Gpu.TurnipMode.values()) {
             Gpu.DriverPolicy policy = new Gpu.DriverPolicy(Device.WATCH, Gpu.DriverMode.AUTO, mode, false);
